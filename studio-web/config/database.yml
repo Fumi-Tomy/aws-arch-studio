@@ -1,0 +1,23 @@
+default: &default
+  adapter: postgresql
+  encoding: unicode
+  pool: <%= ENV.fetch("RAILS_MAX_THREADS") { 5 } %>
+  # コンテナ環境（Docker Compose / Kubernetes）から環境変数で接続先を注入できるようにする
+  host: <%= ENV.fetch("DB_HOST") { "postgres" } %>
+  port: <%= ENV.fetch("DB_PORT") { 5432 } %>
+  username: <%= ENV.fetch("DB_USER") { "postgres" } %>
+  password: <%= ENV.fetch("DB_PASSWORD") { "password" } %>
+
+development:
+  <<: *default
+  database: studio_web_development
+
+test:
+  <<: *default
+  database: studio_web_test
+
+production:
+  <<: *default
+  database: studio_web_production
+  username: <%= ENV.fetch("DB_USER") { "studio_web" } %>
+  password: <%= ENV["STUDIO_WEB_DATABASE_PASSWORD"] %>

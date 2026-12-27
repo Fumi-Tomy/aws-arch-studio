@@ -1,0 +1,65 @@
+services:
+  # --------------------------------------------------
+  # 1. PostgreSQL データベース（studio-web 専用）
+  # --------------------------------------------------
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # --------------------------------------------------
+  # 2. CloudFormation コード生成＆ガードレール診断API（Rails 7.1 APIモード）
+  # --------------------------------------------------
+  cfn-generator:
+    build:
+      context: ./cfn-generator
+      dockerfile: Dockerfile.dev
+    ports:
+      - "3001:3001"
+    volumes:
+      - ./cfn-generator:/app
+    # RAILS_ENV を固定しないことで、サーバー起動時は development、RSpec実行時は自動で test 環境に切り替わる
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3001/up"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+  # --------------------------------------------------
+  # 3. アイコン操作＆アーキテクチャ図鑑 Web画面（Rails 7.1 フルスタック）
+  # --------------------------------------------------
+  studio-web:
+    build:
+      context: ./studio-web
+      dockerfile: Dockerfile.dev
+    # 起動時に db:prepare（DBがなければ作成＋マイグレーション自動実行）を走らせてからサーバー起動
+    command: bash -c "rm -f tmp/pids/server.pid && bin/rails db:prepare && bin/rails server -b 0.0.0.0 -p 3000"
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./studio-web:/app
+    environment:
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_USER: postgres
+      DB_PASSWORD: password
+      CFN_GENERATOR_URL: http://cfn-generator:3001
+    depends_on:
+      postgres:
+        condition: service_healthy
+      cfn-generator:
+        condition: service_started
+
+volumes:
+  postgres_data:

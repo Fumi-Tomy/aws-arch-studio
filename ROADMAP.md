@@ -26,8 +26,8 @@ flowchart LR
 
 | コンテナ / サービス名 | 技術スタック | 役割・学習ポイント |
 | :--- | :--- | :--- |
-| **`studio-web`** | Ruby on Rails + PostgreSQLクライアント | 画面表示（ERB / CSS Grid キャンバス）、アーキテクチャ図鑑・作成データのDB保存、Railsの基本（MVC・ActiveRecord・マイグレーション）の理解 |
-| **`cfn-generator`** | Ruby on Rails（APIモード・DBなし） | `studio-web` から構成JSONを受け取り、セキュリティガードレール診断（例：RDSのPublic配置警告など）とCloudFormation YAML生成を行うステートレスAPI |
+| **`studio-web`** | Ruby on Rails 7.1 + PostgreSQLクライアント | 画面表示（ERB / CSS Grid キャンバス）、アーキテクチャ図鑑・作成データのDB保存、Railsの基本（MVC・ActiveRecord・マイグレーション）の理解 |
+| **`cfn-generator`** | Ruby on Rails 7.1（APIモード・DBなし） | `studio-web` から構成JSONを受け取り、セキュリティガードレール診断（例：RDSのPublic配置警告など）とCloudFormation YAML生成を行うステートレスAPI |
 | **`postgres`** | PostgreSQL（公式イメージ） | `studio-web` 専用の永続化データベース（コンテナ環境でのVolume管理・起動順制御・マイグレーション運用の学習） |
 
 ---
@@ -79,9 +79,14 @@ Geminiでの4フェーズ案をベースに、「まず小さく1周回してか
   * わざとAPIエラーやレイテンシ遅延を発生させ、Grafanaダッシュボードで2コンテナ間のエラー率やログを追跡する障害対応訓練
 
 ### Phase 5：AWS Architecture Studio の本格UI・機能開発（GitOps実運用サイクル）
-* **アプリ開発（完成形へ育てる）**:
-  * Phase 1〜4で作ったCI/CD＋GitOps基盤の上で、実際に機能追加リリースを回しながらアプリを完成させる！
-  * **ビジュアルキャンバスUI**: VPC / Public Subnet / Private Subnet のゾーニング枠にAWSアイコン（ALB, EC2, ECS, RDS, S3, Lambda等）を配置・組み合わせられるボードUI（Rails ERB + CSS Grid + SVGアイコン + 軽量Hotwire）
-  * **アーキテクチャ図鑑（Golden Path集）**: 定番Web3層構成、サーバーレス構成などの解説＆ワンクリック読み込み
-  * **ガードレール診断＆CFn出力**: 業務知識を活かした実践的なCFnテンプレート出力と、「RDSがPublic Subnetにある」「単一AZ構成になっている」等のPFE的セキュリティ・可用性アドバイス表示
-  * UI自動テスト（System Spec / Playwright）による画面操作の品質保証
+* **アプリ開発（完成形へ育てる・Phase 1で見えた改修バックログ）**:
+  * Phase 1〜4で作ったCI/CD＋GitOps＋監視基盤の上で、実際にブランチ作成 → PR → 自動テスト → Argo CD自動デプロイ（ローリングアップデート）の運用サイクルを回しながらアプリを本格改修する！
+  * **1. 画面構成の分離とUX刷新**:
+    * **Golden Path カタログ一覧画面**: 定番AWS構成パターンを一覧で探し、解説を読んだり「この構成をキャンバスに読み込む」ことができる図鑑画面
+    * **独立したキャンバス編集画面**: まっさらな白紙キャンバスにゼロからアイコンを置いて構成を組むことも、Golden Pathを読み込んで自分用にアレンジすることもできる専用エディタ画面
+  * **2. Golden Path カタログ＆テンプレート定義の外出し設計（Catalog as Code）**:
+    * パターン数が増えてもコードが肥大化しないよう、Spotify Backstage等のIDPと同様に **YAML / JSON カタログ定義ファイル群（または専用マスタ管理）** として `cfn-generator` / カタログ層に分離・モジュール化する
+  * **3. DB保存の役割を「単なる履歴」から「マイ・アーキテクチャ（設計プロジェクト管理）」へ進化**:
+    * ボタンを押すたび履歴が増える仮仕様を卒業し、自分がキャンバス上で作成・編集中のアーキテクチャに名前をつけて保存・再開・上書き更新し、ガードレール合否（PASS / WARN）やCFn出力を管理できるワークスペースにする
+  * **4. ガードレール診断＆UI自動テストの拡充**:
+    * 業務知識を活かした実践的なCFnテンプレート出力・セキュリティ診断ルールの追加と、UI自動テスト（System Spec / Playwright）による画面操作の品質保証

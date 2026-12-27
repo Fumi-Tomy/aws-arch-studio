@@ -1,0 +1,27 @@
+# ============================
+# Secrets / Credentials (最重要：Publicリポジトリへの漏洩防止)
+# ============================
+**/config/master.key
+**/config/credentials/*.key
+.env
+.env.*
+!.env.example
+
+# ============================
+# Rails 一時ファイル・ログ・ストレージ
+# ============================
+**/log/*
+!**/log/.keep
+**/tmp/*
+!**/tmp/.keep
+**/tmp/pids/*
+!**/tmp/pids/.keep
+**/storage/*
+!**/storage/.keep
+**/.byebug_history
+
+# ============================
+# OS / エディタ固有ファイル
+# ============================
+.DS_Store
+Thumbs.db

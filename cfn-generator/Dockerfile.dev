@@ -1,0 +1,25 @@
+# ベースイメージ：公式の軽量版 Ruby 3.3 (Debian Linux ベース)
+FROM ruby:3.3-slim
+
+# コンテナ内で必要なLinuxパッケージをインストール
+# ※ cfn-generator はDBを持たないステートレスAPIなので libpq-dev (PostgreSQL部品) も不要！
+RUN apt-get update -qq && \
+    apt-get install --no-install-recommends -y \
+      build-essential \
+      pkg-config \
+      libyaml-dev \
+      git \
+      curl && \
+    rm -rf /var/lib/apt/lists/* /var/cache/apt/archives/*
+
+WORKDIR /app
+
+COPY Gemfile Gemfile.lock ./
+RUN bundle install
+
+COPY . .
+
+# studio-web(3000番)と区別しやすいよう、APIサーバーは 3001番ポートで待ち受ける
+EXPOSE 3001
+
+CMD ["bash", "-c", "rm -f tmp/pids/server.pid && bin/rails server -b 0.0.0.0 -p 3001"]

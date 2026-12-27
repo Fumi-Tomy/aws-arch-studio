@@ -1,0 +1,212 @@
+<div class="studio-shell">
+  <header class="studio-header">
+    <div class="brand-group">
+      <span class="brand-badge">PFE IDP</span>
+      <div>
+        <h1>AWS Architecture Studio</h1>
+        <p class="subtitle">Golden Path カタログ ＆ CloudFormation セルフサービス生成ポータル</p>
+      </div>
+    </div>
+    <div class="system-pills">
+      <span class="pill pill-web">Web: Rails 7.1</span>
+      <span class="pill pill-api">API: cfn-generator:3001</span>
+      <span class="pill pill-db">DB: PostgreSQL 16</span>
+    </div>
+  </header>
+
+  <% if notice.present? %>
+    <div class="flash flash-notice"><%= notice %></div>
+  <% end %>
+  <% if alert.present? %>
+    <div class="flash flash-alert"><%= alert %></div>
+  <% end %>
+
+  <section class="presets-section">
+    <div class="section-heading">
+      <h2>1. Golden Path テンプレートから生成する（2コンテナ連携）</h2>
+      <p>ボタンを押すと <code>studio-web</code> から <code>cfn-generator</code> APIへ構成JSONを送信し、診断結果とCFnをPostgreSQLに保存します。</p>
+    </div>
+
+    <div class="preset-grid">
+      <% @presets.each do |key, preset| %>
+        <div class="preset-card <%= 'preset-card-warn' if key == 'web_3tier_risky' %>">
+          <div class="preset-top">
+            <span class="preset-tag"><%= preset[:badge] %></span>
+            <h3><%= preset[:name] %></h3>
+            <p><%= preset[:description] %></p>
+          </div>
+          <div class="preset-action">
+            <%= button_to "CFnを生成して保存",
+                          architectures_path(preset_key: key),
+                          method: :post,
+                          class: "btn-generate" %>
+          </div>
+        </div>
+      <% end %>
+    </div>
+  </section>
+
+  <section class="workspace-grid">
+    <!-- 左カラム：ビジュアルキャンバス ＆ DB保存履歴 -->
+    <div class="left-pane">
+      <div class="panel">
+        <h2>2. アーキテクチャ・キャンバス表示</h2>
+        <% if @selected_architecture %>
+          <div class="arch-meta">
+            <strong><%= @selected_architecture.name %></strong>
+            <span><%= @selected_architecture.description %></span>
+          </div>
+
+          <% if @selected_architecture.vpc_enabled? %>
+            <!-- VPCあり構成のキャンバス描画 -->
+            <div class="canvas-region">
+              <div class="region-label">AWS Cloud (ap-northeast-1)</div>
+              <div class="vpc-frame">
+                <div class="vpc-header">
+                  <span class="aws-chip chip-vpc">VPC</span>
+                  <strong>MainVPC</strong>
+                  <code><%= @selected_architecture.vpc_cidr %></code>
+                </div>
+
+                <div class="subnet-grid">
+                  <div class="subnet-box subnet-public">
+                    <div class="subnet-title">Public Subnet <span>10.0.1.0/24</span></div>
+                    <% if @selected_architecture.public_resources.any? %>
+                      <% @selected_architecture.public_resources.each do |res| %>
+                        <div class="resource-node node-<%= res[:type] %> <%= 'node-danger' if res[:type] == 'rds' %>">
+                          <span class="node-type"><%= res[:type].upcase %></span>
+                          <span class="node-id"><%= res[:id] %></span>
+                        </div>
+                      <% end %>
+                    <% else %>
+                      <div class="empty-slot">配置リソースなし</div>
+                    <% end %>
+                  </div>
+
+                  <div class="subnet-box subnet-private">
+                    <div class="subnet-title">Private Subnet <span>10.0.2.0/24</span></div>
+                    <% if @selected_architecture.private_resources.any? %>
+                      <% @selected_architecture.private_resources.each do |res| %>
+                        <div class="resource-node node-<%= res[:type] %>">
+                          <span class="node-type"><%= res[:type].upcase %></span>
+                          <span class="node-id"><%= res[:id] %></span>
+                        </div>
+                      <% end %>
+                    <% else %>
+                      <div class="empty-slot">配置リソースなし</div>
+                    <% end %>
+                  </div>
+                </div>
+              </div>
+            </div>
+          <% else %>
+            <!-- VPCレス（SNS+SQS等のマネージド構成）のキャンバス描画 -->
+            <div class="canvas-region">
+              <div class="region-label">AWS Managed Services (VPCレス構成)</div>
+              <div class="managed-canvas">
+                <% sns_nodes = @selected_architecture.resources_list.select { |r| r[:type] == "sns" } %>
+                <% sqs_nodes = @selected_architecture.resources_list.select { |r| r[:type] == "sqs" } %>
+                <% other_nodes = @selected_architecture.resources_list.reject { |r| %w[sns sqs].include?(r[:type]) } %>
+
+                <div class="fanout-layout">
+                  <div class="fanout-col">
+                    <% sns_nodes.each do |res| %>
+                      <div class="resource-node node-sns">
+                        <span class="node-type">SNS Topic</span>
+                        <span class="node-id"><%= res[:id] %></span>
+                      </div>
+                    <% end %>
+                  </div>
+
+                  <% if sns_nodes.any? && sqs_nodes.any? %>
+                    <div class="fanout-arrow">Fanout --&gt;</div>
+                  <% end %>
+
+                  <div class="fanout-col">
+                    <% sqs_nodes.each do |res| %>
+                      <div class="resource-node node-sqs">
+                        <span class="node-type">SQS Queue</span>
+                        <span class="node-id"><%= res[:id] %></span>
+                      </div>
+                    <% end %>
+                    <% other_nodes.each do |res| %>
+                      <div class="resource-node">
+                        <span class="node-type"><%= res[:type].to_s.upcase %></span>
+                        <span class="node-id"><%= res[:id] %></span>
+                      </div>
+                    <% end %>
+                  </div>
+                </div>
+              </div>
+            </div>
+          <% end %>
+        <% else %>
+          <div class="empty-state">
+            上のボタンからテンプレートを1つ選んで「CFnを生成して保存」を押してみてね！
+          </div>
+        <% end %>
+      </div>
+
+      <div class="panel">
+        <h2>保存済み履歴（PostgreSQL: <%= @architectures.count %>件）</h2>
+        <% if @architectures.any? %>
+          <ul class="history-list">
+            <% @architectures.each do |arch| %>
+              <li class="history-item <%= 'history-active' if @selected_architecture&.id == arch.id %>">
+                <div class="history-main">
+                  <%= link_to root_path(selected_id: arch.id), class: "history-link" do %>
+                    <span class="status-dot <%= arch.guardrail_passed ? 'dot-pass' : 'dot-warn' %>">
+                      <%= arch.guardrail_passed ? "PASS" : "WARN" %>
+                    </span>
+                    <span class="history-name"><%= arch.name %></span>
+                  <% end %>
+                  <span class="history-time"><%= arch.created_at.strftime("%H:%M:%S") %></span>
+                </div>
+                <%= button_to "削除",
+                              architecture_path(arch),
+                              method: :delete,
+                              class: "btn-delete" %>
+              </li>
+            <% end %>
+          </ul>
+        <% else %>
+          <p class="muted-text">まだDBに保存されたデータはありません。</p>
+        <% end %>
+      </div>
+    </div>
+
+    <!-- 右カラム：PFEガードレール診断 ＆ CloudFormation YAML 出力 -->
+    <div class="right-pane">
+      <div class="panel">
+        <h2>3. ガードレール診断 ＆ CloudFormation 出力</h2>
+        <% if @selected_architecture %>
+          <% if @selected_architecture.guardrail_passed %>
+            <div class="guardrail-box guardrail-pass">
+              <strong>Guardrail Check: PASSED</strong>
+              <p>セキュリティ・ネットワーク配置のベストプラクティスに準拠しています。</p>
+            </div>
+          <% else %>
+            <div class="guardrail-box guardrail-warn">
+              <strong>Guardrail Check: WARNING DETECTED</strong>
+              <ul>
+                <% @selected_architecture.warnings_list.each do |warn_msg| %>
+                  <li><%= warn_msg %></li>
+                <% end %>
+              </ul>
+            </div>
+          <% end %>
+
+          <div class="code-header">
+            <span>CloudFormation Template (YAML)</span>
+            <code>AWSTemplateFormatVersion: 2010-09-09</code>
+          </div>
+          <pre class="cfn-code"><code><%= @selected_architecture.cfn_yaml %></code></pre>
+        <% else %>
+          <div class="empty-state">
+            生成されたCloudFormationテンプレートとガードレール診断結果がここに表示されます。
+          </div>
+        <% end %>
+      </div>
+    </div>
+  </section>
+</div>

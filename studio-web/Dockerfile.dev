@@ -1,0 +1,34 @@
+# ベースイメージ：公式の軽量版 Ruby 3.3 (Debian Linux ベース)
+FROM ruby:3.3-slim
+
+# コンテナ内で必要なLinuxパッケージをインストール
+# - build-essential, pkg-config : Rubyの拡張ライブラリ(C言語)をビルドするために必要
+# - libpq-dev                   : PostgreSQL接続用Gem(pg)のビルドに必要
+# - libyaml-dev                 : Rails 7.1が使うYAML解析Gem(psych)のビルドに必須
+# - git, curl                   : Gem取得やコンテナのヘルスチェックに使用
+RUN apt-get update -qq && \
+    apt-get install --no-install-recommends -y \
+      build-essential \
+      pkg-config \
+      libpq-dev \
+      libyaml-dev \
+      git \
+      curl && \
+    rm -rf /var/lib/apt/lists/* /var/cache/apt/archives/*
+
+# コンテナ内の作業ディレクトリを /app に設定（なければ自動作成される）
+WORKDIR /app
+
+# 先に Gemfile と Gemfile.lock だけをコピーして bundle install を実行
+# （Dockerのレイヤーキャッシュを効かせて、コード変更時の再ビルドを高速化するため！）
+COPY Gemfile Gemfile.lock ./
+RUN bundle install
+
+# アプリのソースコード一式をコンテナ内へコピー
+COPY . .
+
+# Railsサーバーが待ち受けるポート番号（明示用のドキュメント宣言）
+EXPOSE 3000
+
+# デフォルトの起動コマンド（0.0.0.0指定でコンテナ外＝Windowsブラウザからのアクセスを許可）
+CMD ["bash", "-c", "rm -f tmp/pids/server.pid && bin/rails server -b 0.0.0.0 -p 3000"]
