@@ -50,6 +50,23 @@ Windows PC の上で開発しながら、実際のアプリアプリケーショ
 
 ---
 
+## 2.3 もう1つの OS 差分：「Linux の実行権限（`+x` / `100755`）」問題（Phase 2 実体験！）
+
+改行コードと並んで、Windows で作って Linux（GitHub Actions の Ubuntu や Kubernetes）で動かすときに必ず遭遇する第2の壁が **ファイルの実行権限ビット** だ。
+
+* **何が起きたの？**
+  Windows（NTFS ファイルシステム）には Linux のような「実行可能フラグ（`rwxr-xr-x` = `755`）」という概念がないため、Windows 上でコミットした `bin/rails` や `bin/docker-entrypoint` が Git 上で **`100644`（読み書きのみ・実行不可）** として記録されていた。
+  ローカルの Docker Desktop（Windows）はマウント時に自動で実行権限を補ってくれるため動いていたが、本物の Linux である GitHub Actions（`ubuntu-latest`）上でチェックアウトした瞬間に **`bin/rails: Permission denied`（終了コード 126）** で CI がストップした！
+* **どうやって解決したの？**
+  Git 自体が持っている権限記録コマンドで、`bin/` 配下の全スクリプトに実行権限（`100755`）を付与してコミットした：
+  ```bash
+  git update-index --chmod=+x studio-web/bin/* cfn-generator/bin/*
+  ```
+* **CI が本番障害を未然に防いだ価値**：
+  もし CI がこれを検知せずに素通りしていたら、本番イメージ内の `bin/docker-entrypoint` まで実行権限なしのまま GHCR に出荷され、Phase 3 の Kubernetes デプロイ時にコンテナが起動不能になるところだった。「ローカル（Windows）特有の甘えを、本物の Linux 環境である CI で炙り出す」という CI 本来の価値が発揮された瞬間である！
+
+---
+
 ## 3. `.gitignore` の徹底解剖（Git に入れないものの門番）
 
 * **設定ファイルの場所**：リポジトリ最上位の `.gitignore`

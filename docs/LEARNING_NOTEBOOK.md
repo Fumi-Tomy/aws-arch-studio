@@ -91,6 +91,8 @@ Platform Engineering の第一歩は「誰がクローンしても、コマン�
   リポジトリ直下の `.gitattributes` で設定している。
   * `* text=auto eol=lf`：すべてのテキストファイルの改行コードを強制的に Linux 標準の `LF` に揃える。
   * `*.bat`, `*.cmd`, `*.ps1`：Windows 専用スクリプトだけは `CRLF` を維持する。
+* **Phase 2 の GitHub Actions で見つかった「もう1つの OS 差分（実行権限 `+x`）」**：
+  Windows 上でコミットした `bin/rails` や `bin/docker-entrypoint` は、Git 上のファイル権限が `100644`（実行権限なし）になりやすく、本物の Linux（GitHub Actions の `ubuntu-latest`）で動かした瞬間に `bin/rails: Permission denied` が発生した。そこで `git update-index --chmod=+x` を使って全 `bin/*` スクリプトを `100755`（実行可能）として Git に記録し直したことで、CI でも本番コンテナ起動でも確実に動くようになった！
 
 ---
 
