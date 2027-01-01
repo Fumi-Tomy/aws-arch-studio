@@ -81,7 +81,7 @@ class CfnBuilder
             "InstanceType" => "t3.micro",
             "ImageId" => "ami-0abcdef1234567890",
             "SubnetId" => { "Ref" => subnet_ref },
-            "Tags" => [{ "Key" => "Name", "Value" => logical_id }]
+            "Tags" => [ { "Key" => "Name", "Value" => logical_id } ]
           }
         }
       when "rds"
@@ -90,7 +90,7 @@ class CfnBuilder
           "Type" => "AWS::RDS::DBSubnetGroup",
           "Properties" => {
             "DBSubnetGroupDescription" => "Subnet group for #{logical_id}",
-            "SubnetIds" => [{ "Ref" => subnet_ref }]
+            "SubnetIds" => [ { "Ref" => subnet_ref } ]
           }
         }
         resources_block[logical_id] = {
@@ -129,7 +129,7 @@ class CfnBuilder
             "Properties" => {
               "Protocol" => "sqs",
               "TopicArn" => { "Ref" => target_sns },
-              "Endpoint" => { "Fn::GetAtt" => [logical_id, "Arn"] }
+              "Endpoint" => { "Fn::GetAtt" => [ logical_id, "Arn" ] }
             }
           }
         end
@@ -154,7 +154,7 @@ class CfnBuilder
           "CidrBlock" => vpc_cidr,
           "EnableDnsSupport" => true,
           "EnableDnsHostnames" => true,
-          "Tags" => [{ "Key" => "Name", "Value" => "#{@name}-vpc" }]
+          "Tags" => [ { "Key" => "Name", "Value" => "#{@name}-vpc" } ]
         }
       },
       "PublicSubnet1" => {
@@ -163,7 +163,7 @@ class CfnBuilder
           "VpcId" => { "Ref" => "MainVPC" },
           "CidrBlock" => "10.0.1.0/24",
           "MapPublicIpOnLaunch" => true,
-          "Tags" => [{ "Key" => "Name", "Value" => "#{@name}-public-1" }]
+          "Tags" => [ { "Key" => "Name", "Value" => "#{@name}-public-1" } ]
         }
       },
       "PrivateSubnet1" => {
@@ -172,7 +172,7 @@ class CfnBuilder
           "VpcId" => { "Ref" => "MainVPC" },
           "CidrBlock" => "10.0.2.0/24",
           "MapPublicIpOnLaunch" => false,
-          "Tags" => [{ "Key" => "Name", "Value" => "#{@name}-private-1" }]
+          "Tags" => [ { "Key" => "Name", "Value" => "#{@name}-private-1" } ]
         }
       }
     }

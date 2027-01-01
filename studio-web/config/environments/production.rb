@@ -20,8 +20,8 @@ Rails.application.configure do
   # key such as config/credentials/production.key. This key is used to decrypt credentials (and other encrypted files).
   # config.require_master_key = true
 
-  # Disable serving static files from `public/`, relying on NGINX/Apache to do so instead.
-  # config.public_file_server.enabled = false
+  # NGINX等を前段に置かないコンテナ単体起動（ローカルK8s等）でも事前コンパイル済みCSS/JSを配信する
+  config.public_file_server.enabled = ENV["RAILS_SERVE_STATIC_FILES"] != "false"
 
   # Compress CSS using a preprocessor.
   # config.assets.css_compressor = :sass
@@ -48,8 +48,8 @@ Rails.application.configure do
   # Can be used together with config.force_ssl for Strict-Transport-Security and secure cookies.
   # config.assume_ssl = true
 
-  # Force all access to the app over SSL, use Strict-Transport-Security, and use secure cookies.
-  config.force_ssl = true
+  # ローカルK8s (k3d) 等のHTTP通信でリダイレクトループにならないよう環境変数で有効化を制御する
+  config.force_ssl = ENV["RAILS_FORCE_SSL"] == "true"
 
   # Log to STDOUT by default
   config.logger = ActiveSupport::Logger.new(STDOUT)

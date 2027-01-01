@@ -1,0 +1,182 @@
+name: CI/CD Pipeline
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+# デフォルトは最小権限（読み取り専用）とし、GHCR Push ジョブのみ個別に権限を付与する
+permissions:
+  contents: read
+
+jobs:
+  # ============================================================================
+  # 1. cfn-generator 品質ゲート（RuboCop / Brakeman / RSpec）
+  # ============================================================================
+  ci-cfn-generator:
+    name: "cfn-generator: Lint, SAST & RSpec"
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: cfn-generator
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends libyaml-dev
+
+      - name: Set up Ruby & Bundle cache
+        uses: ruby/setup-ruby@v1
+        with:
+          working-directory: cfn-generator
+          bundler-cache: true
+
+      - name: Run RuboCop (Code Style Linter)
+        run: bundle exec rubocop
+
+      - name: Run Brakeman (Rails SAST)
+        run: bundle exec brakeman -q --no-pager
+
+      - name: Run RSpec (API Unit Tests)
+        run: bundle exec rspec
+
+  # ============================================================================
+  # 2. studio-web 品質ゲート（RuboCop / Brakeman / PostgreSQL連携 RSpec）
+  # ============================================================================
+  ci-studio-web:
+    name: "studio-web: Lint, SAST & RSpec"
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: studio-web
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: password
+          POSTGRES_DB: studio_web_test
+        ports:
+          - "5432:5432"
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      RAILS_ENV: test
+      DB_HOST: 127.0.0.1
+      DB_PORT: "5432"
+      DB_USER: postgres
+      DB_PASSWORD: password
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends libpq-dev libyaml-dev
+
+      - name: Set up Ruby & Bundle cache
+        uses: ruby/setup-ruby@v1
+        with:
+          working-directory: studio-web
+          bundler-cache: true
+
+      - name: Run RuboCop (Code Style Linter)
+        run: bundle exec rubocop
+
+      - name: Run Brakeman (Rails SAST)
+        run: bundle exec brakeman -q --no-pager
+
+      - name: Prepare Database & Run RSpec
+        run: |
+          bin/rails db:prepare
+          bundle exec rspec
+
+  # ============================================================================
+  # 3. 本番コンテナビルド ＋ Trivy 脆弱性ゲート ＋ GHCR 自動配信（main のみ）
+  # ============================================================================
+  container-build-scan-push:
+    name: "Container Build, Trivy & GHCR (${{ matrix.service }})"
+    needs: [ ci-cfn-generator, ci-studio-web ]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [ cfn-generator, studio-web ]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      # GitHub ユーザー名の大文字（Fumi-Tomy）も自動で小文字化し、
+      # Phase 3 (GitOps) で使いやすい sha-xxxxxxx タグと latest タグを生成する
+      - name: Extract Docker metadata (tags & OCI labels)
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository }}/${{ matrix.service }}
+          tags: |
+            type=sha,prefix=sha-
+            type=raw,value=latest,enable={{is_default_branch}}
+
+      # まずローカルデーモンにロードしてスキャンにかける（未スキャンイメージは絶対にPushしない）
+      - name: Build production multi-stage image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./${{ matrix.service }}
+          file: ./${{ matrix.service }}/Dockerfile
+          load: true
+          push: false
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha,scope=${{ matrix.service }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.service }}
+
+      - name: Run Trivy container vulnerability & secret scan
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: ${{ fromJSON(steps.meta.outputs.json).tags[0] }}
+          format: "table"
+          exit-code: "1"
+          ignore-unfixed: true
+          vuln-type: "os,library"
+          scanners: "vuln,secret"
+          severity: "CRITICAL,HIGH"
+          trivyignores: ".trivyignore"
+
+      - name: Log in to GitHub Container Registry (GHCR)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Push verified image tags to GHCR
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          while IFS= read -r tag; do
+            if [ -n "$tag" ]; then
+              echo "Pushing $tag ..."
+              docker push "$tag"
+            fi
+          done <<< "${{ steps.meta.outputs.tags }}"
