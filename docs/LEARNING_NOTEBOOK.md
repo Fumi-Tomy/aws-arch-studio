@@ -66,6 +66,17 @@ flowchart TB
 | **CI/CD自動化** | **GitHub Actions** | テスト〜納品の自動工場ライン | GitHub への Push や PR を合図に、上記すべての検査とビルドをクラウド上で自動実行する |
 | **イメージ保管庫** | **GHCR** | コンテナイメージの専用倉庫 | 検査に合格した本番用コンテナを保管し、Phase 3 の Kubernetes へ配れるようにする |
 
+### カテゴリ別・個別深掘り解説資料（`docs/catalog/`）
+各技術をより詳しく単体で学びたいときは、以下のカテゴリ別専門ノートを参照しよう（Phase が進むごとに新しいカテゴリの資料も追加していくよ）：
+
+1. [01_Gitブランチ運用とOS差分吸収（`.gitattributes` / `.gitignore`）](./catalog/01_git_and_os_diff.md)
+2. [02_Docker・マルチステージビルド・Docker Compose](./catalog/02_docker_and_containers.md)
+3. [03_Ruby on Rails 7.1（MVC・2モード連携）と Bundler](./catalog/03_rails_and_bundler.md)
+4. [04_PostgreSQL 16・ActiveRecord・マイグレーション運用](./catalog/04_postgresql_and_database.md)
+5. [05_コード品質＆自動テスト（RuboCop と RSpec）](./catalog/05_quality_gates_rspec_rubocop.md)
+6. [06_DevSecOps セキュリティ検査（Brakeman と Trivy）](./catalog/06_devsecops_brakeman_trivy.md)
+7. [07_GitHub Actions（CI/CD）と GHCR（コンテナレジストリ）](./catalog/07_cicd_github_actions_ghcr.md)
+
 ---
 
 ## 2. Phase 1 徹底解説：コンテナ開発環境と3コンテナ連携・Railsの基礎
