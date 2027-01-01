@@ -9,3 +9,4 @@ Platform Engineering（PFE）の実践学習プロジェクトとして開発・
 
 ## ドキュメント
 * 全体ロードマップ・アーキテクチャ設計書: [ROADMAP.md](./ROADMAP.md)
+* 技術解説・実践学習ノートブック (Gemini / NotebookLM 連携用): [docs/LEARNING_NOTEBOOK.md](./docs/LEARNING_NOTEBOOK.md)

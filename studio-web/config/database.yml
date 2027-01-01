@@ -18,6 +18,6 @@ test:
 
 production:
   <<: *default
-  database: studio_web_production
-  username: <%= ENV.fetch("DB_USER") { "studio_web" } %>
-  password: <%= ENV["STUDIO_WEB_DATABASE_PASSWORD"] %>
+  database: <%= ENV.fetch("DB_NAME") { "studio_web_production" } %>
+  username: <%= ENV.fetch("DB_USER") { "postgres" } %>
+  password: <%= ENV.fetch("DB_PASSWORD") { ENV["STUDIO_WEB_DATABASE_PASSWORD"] } %>

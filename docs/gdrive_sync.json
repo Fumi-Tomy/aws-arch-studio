@@ -1,0 +1,48 @@
+{
+  "drive_folder_name": "PFE Notebook",
+  "drive_folder_id": "1BJbCTk48GKk_ZowAsS7FW4ZkxRNMbkSz",
+  "drive_folder_url": "https://drive.google.com/drive/folders/1BJbCTk48GKk_ZowAsS7FW4ZkxRNMbkSz",
+  "mime_type": "application/vnd.google-apps.document",
+  "documents": [
+    {
+      "local_path": "docs/LEARNING_NOTEBOOK.md",
+      "drive_title": "00_LEARNING_NOTEBOOK（Phase別統合ノート）",
+      "file_id": "1dcy2wP7BFWJqGlotbsXpyLc6V9CmkaCyzKLyn5vRTFQ"
+    },
+    {
+      "local_path": "docs/catalog/01_git_and_os_diff.md",
+      "drive_title": "01_Gitブランチ運用とOS差分吸収",
+      "file_id": "1R4JNgKQ4ZeBRaAnlqHDwn7FORi2H-e-gLjwzpRuieFg"
+    },
+    {
+      "local_path": "docs/catalog/02_docker_and_containers.md",
+      "drive_title": "02_Docker・マルチステージビルド・Compose",
+      "file_id": "1eaIzN_Hk4vpCMEsPIiC8IJir2AGch8WF4i_9KhA0L1M"
+    },
+    {
+      "local_path": "docs/catalog/03_rails_and_bundler.md",
+      "drive_title": "03_Ruby_on_Rails_7.1とBundler",
+      "file_id": "1ytAOTgaKY8P1MiPN_S2ba9Pbg4aAjyFNj-Lyikqqc4s"
+    },
+    {
+      "local_path": "docs/catalog/04_postgresql_and_database.md",
+      "drive_title": "04_PostgreSQL_16とActiveRecord",
+      "file_id": "1OESlPN1AtUzE_ZR68uIvSJxRiIR7VMsBAYcRxJidjVI"
+    },
+    {
+      "local_path": "docs/catalog/05_quality_gates_rspec_rubocop.md",
+      "drive_title": "05_コード品質と自動テスト（RuboCop・RSpec）",
+      "file_id": "1xfn_OUM-MEHJhYpjt37dDPxzJ5wI9x-RO285oVRGlBI"
+    },
+    {
+      "local_path": "docs/catalog/06_devsecops_brakeman_trivy.md",
+      "drive_title": "06_DevSecOpsセキュリティ検査（Brakeman・Trivy）",
+      "file_id": "13277m60FZtf8S1rIx-pwdSELqP2Q06j-poS0RBbQRXk"
+    },
+    {
+      "local_path": "docs/catalog/07_cicd_github_actions_ghcr.md",
+      "drive_title": "07_CI_CD自動化とGHCR（GitHub_Actions）",
+      "file_id": "1rQni-oBOKlY6Q25K_nRD7G57b-4fiKUJt8VQuNKi4ak"
+    }
+  ]
+}
