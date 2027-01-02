@@ -26,8 +26,9 @@ spec:
   ingressClassName: traefik
   rules:
     # ホスト名ベースルーティングにより、同じ 8080 番ポートでアプリ本体 (localhost:8080) と共存させる
+    # Chrome/Edge 標準の argocd.localhost と、OS DNS でも確実に引ける nip.io の両方を許可する
     - host: argocd.localhost
-      http:
+      http: &argocd_http
         paths:
           - path: /
             pathType: Prefix
@@ -36,3 +37,5 @@ spec:
                 name: argocd-server
                 port:
                   number: 80
+    - host: argocd.127.0.0.1.nip.io
+      http: *argocd_http

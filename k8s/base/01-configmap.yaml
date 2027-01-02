@@ -21,3 +21,5 @@ data:
   RAILS_SERVE_STATIC_FILES: "true"
   # Puma 直接起動時に未作成の tmp/pids/ を参照して落ちないよう、標準の /tmp 配下へ PID 出力先を指定
   PIDFILE: "/tmp/server.pid"
+  # Step 4 GitOps 自動同期の検証用フラグ（kubectl apply を使わず Git Push だけでクラスタへ反映されることを確認）
+  DEPLOYED_VIA: "argocd-gitops"
