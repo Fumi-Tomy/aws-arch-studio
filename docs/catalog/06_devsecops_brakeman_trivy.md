@@ -1,6 +1,6 @@
 # カテゴリ 06 深掘り解説：DevSecOps セキュリティ検査（Brakeman と Trivy）
 
-この資料は、`LEARNING_NOTEBOOK.md` の技術カタログ「**コード脆弱性検査（Brakeman）**」と「**コンテナ検査（Trivy）**」の2つを単体で深く理解するための専門解説ノートである。
+この資料は、`LEARNING_NOTEBOOK.md` の技術カタログ「**コード脆弱性検査（Brakeman）**」と「**コンテナ検査（Trivy）**」の2つを単体で深く理解するための専門解説ノートである。実際のスキャン出力・`debug-1.9.2` 削除・リスク受容設定の操作ログは [Phase 2 実践・実験再現ログ](../experiments/phase2_ci_cd_and_devsecops_experiments.md) と紐づいている。
 
 ---
 

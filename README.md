@@ -12,4 +12,5 @@ Platform Engineering（PFE）の実践学習プロジェクトとして開発・
 * 技術解説・実践学習ノートブック (Gemini / NotebookLM 連携用): [docs/LEARNING_NOTEBOOK.md](./docs/LEARNING_NOTEBOOK.md)
 * カテゴリ別・個別深掘り技術カタログ: [docs/catalog/](./docs/catalog/)
 * Phase 別・操作＆実験再現ログ:
+  * Phase 2 (CI/CD / マルチステージ Docker / DevSecOps): [docs/experiments/phase2_ci_cd_and_devsecops_experiments.md](./docs/experiments/phase2_ci_cd_and_devsecops_experiments.md)
   * Phase 3 (Kubernetes / k3d / Argo CD GitOps): [docs/experiments/phase3_k8s_and_gitops_experiments.md](./docs/experiments/phase3_k8s_and_gitops_experiments.md)

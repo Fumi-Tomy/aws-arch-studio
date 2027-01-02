@@ -1,6 +1,6 @@
 # カテゴリ 05 深掘り解説：コード品質＆自動テスト（RuboCop と RSpec）
 
-この資料は、`LEARNING_NOTEBOOK.md` の技術カタログ「**コード規約検査（RuboCop）**」と「**自動テスト（RSpec）**」の2つを単体で深く理解するための専門解説ノートである。
+この資料は、`LEARNING_NOTEBOOK.md` の技術カタログ「**コード規約検査（RuboCop）**」と「**自動テスト（RSpec）**」の2つを単体で深く理解するための専門解説ノートである。導入時に実行したコマンド・自動整形・`json 3.x` エラー解決の実ログは [Phase 2 実践・実験再現ログ](../experiments/phase2_ci_cd_and_devsecops_experiments.md) と紐づいている。
 
 ---
 
