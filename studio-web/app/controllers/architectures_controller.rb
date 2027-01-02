@@ -13,17 +13,20 @@ class ArchitecturesController < ApplicationController
 
   # POST /architectures
   def create
-    preset = Architecture::PRESETS[params[:preset_key].to_s]
+    @logged_preset_key = params[:preset_key].to_s
+    preset = Architecture::PRESETS[@logged_preset_key]
     unless preset
       redirect_to root_path, alert: "指定されたプリセットが見つかりません。"
       return
     end
 
     # 1. 別コンテナ cfn-generator のAPIを呼び出してCFn生成＆ガードレール診断を実行！
+    #    X-Request-Id を引き継ぐことで、2つのコンテナのログを同じ request_id で追跡できる
     api_result = CfnGeneratorClient.generate(
       name: preset[:name],
       description: preset[:description],
-      canvas_data: preset[:canvas_data]
+      canvas_data: preset[:canvas_data],
+      request_id: request.request_id
     )
 
     # 2. 返ってきた結果を PostgreSQL に保存！
@@ -35,10 +38,13 @@ class ArchitecturesController < ApplicationController
       guardrail_passed: api_result.dig(:guardrails, :passed),
       guardrail_warnings: api_result.dig(:guardrails, :warnings) || []
     )
+    @logged_guardrail_passed = architecture.guardrail_passed
 
     redirect_to root_path(selected_id: architecture.id),
                 notice: "「#{architecture.name}」を生成してDBに保存しました！"
   rescue CfnGeneratorClient::ApiError, ActiveRecord::RecordInvalid => e
+    @logged_upstream_error = e.message
+    Rails.logger.error("Architecture creation failed: #{e.message}")
     redirect_to root_path, alert: e.message
   end
 

@@ -41,6 +41,10 @@ spec:
     metadata:
       labels:
         app: cfn-generator
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/path: "/metrics"
+        prometheus.io/port: "3001"
     spec:
       securityContext:
         runAsNonRoot: true

@@ -23,3 +23,5 @@ data:
   PIDFILE: "/tmp/server.pid"
   # Step 4 GitOps 自動同期の検証用フラグ（kubectl apply を使わず Git Push だけでクラスタへ反映されることを確認）
   DEPLOYED_VIA: "argocd-gitops"
+  # Phase 4 障害対応訓練（Chaos Engineering）用：ローカル K8s 検証環境でのみ疑似障害注入 API を許可する
+  CHAOS_ENABLED: "true"

@@ -1,4 +1,5 @@
 require "active_support/core_ext/integer/time"
+require_relative "../../lib/json_log_formatter"
 
 Rails.application.configure do
   # Settings specified here will take precedence over those in config/application.rb.
@@ -51,13 +52,13 @@ Rails.application.configure do
   # ローカルK8s (k3d) 等のHTTP通信でリダイレクトループにならないよう環境変数で有効化を制御する
   config.force_ssl = ENV["RAILS_FORCE_SSL"] == "true"
 
-  # Log to STDOUT by default
+  # 標準出力（STDOUT）へ純粋な1行JSONでログ出力（Lokiの | json パーサでそのまま解析可能にする）
+  # request_id は JSON ペイロード内に格納するため、先頭文字列タグ（log_tags）は空にする
   config.logger = ActiveSupport::Logger.new(STDOUT)
-    .tap  { |logger| logger.formatter = ::Logger::Formatter.new }
+    .tap  { |logger| logger.formatter = JsonLogFormatter.new(service_name: "studio-web") }
     .then { |logger| ActiveSupport::TaggedLogging.new(logger) }
 
-  # Prepend all log lines with the following tags.
-  config.log_tags = [ :request_id ]
+  config.log_tags = []
 
   # "info" includes generic and useful information about system operation, but avoids logging too much
   # information to avoid inadvertent exposure of personally identifiable information (PII). If you

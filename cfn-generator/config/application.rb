@@ -13,6 +13,7 @@ require "action_mailer/railtie"
 require "action_view/railtie"
 require "action_cable/engine"
 # require "rails/test_unit/railtie"
+require_relative "../lib/prometheus_metrics_middleware"
 
 # Require the gems listed in Gemfile, including any gems
 # you've limited to :test, :development, or :production.
@@ -40,5 +41,8 @@ module App
     # Middleware like session, flash, cookies can be added back manually.
     # Skip views, helpers and assets when generating a new resource.
     config.api_only = true
+
+    # Phase 4: 全HTTPリクエストの回数・応答時間を計測する Rack ミドルウェアを登録
+    config.middleware.insert_after ActionDispatch::RequestId, PrometheusMetricsMiddleware
   end
 end

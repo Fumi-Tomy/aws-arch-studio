@@ -13,6 +13,7 @@ require "action_text/engine"
 require "action_view/railtie"
 require "action_cable/engine"
 # require "rails/test_unit/railtie"
+require_relative "../lib/prometheus_metrics_middleware"
 
 # Require the gems listed in Gemfile, including any gems
 # you've limited to :test, :development, or :production.
@@ -38,5 +39,8 @@ module App
 
     # Don't generate system test files.
     config.generators.system_tests = nil
+
+    # Phase 4: 全HTTPリクエストの回数・応答時間を計測する Rack ミドルウェアを登録
+    config.middleware.insert_after ActionDispatch::RequestId, PrometheusMetricsMiddleware
   end
 end

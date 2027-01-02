@@ -29,6 +29,10 @@ gem "tzinfo-data", platforms: %i[ windows jruby ]
 # Reduces boot times through caching; required in config/boot.rb
 gem "bootsnap", require: false
 
+# Phase 4: Observability（1リクエスト1行のJSON構造化ログ ＆ Prometheusメトリクス出力）
+gem "lograge", "~> 0.14"
+gem "prometheus-client", "~> 4.2"
+
 # Use Rack CORS for handling Cross-Origin Resource Sharing (CORS), making cross-origin Ajax possible
 # gem "rack-cors"
 
