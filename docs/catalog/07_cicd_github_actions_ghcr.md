@@ -1,6 +1,6 @@
 # カテゴリ 07 深掘り解説：GitHub Actions（CI/CD）と GHCR（コンテナレジストリ）
 
-この資料は、`LEARNING_NOTEBOOK.md` の技術カタログ「**CI/CD自動化（GitHub Actions）**」と「**イメージ保管庫（GHCR）**」の2つを単体で深く理解するための専門解説ノートである。
+この資料は、`LEARNING_NOTEBOOK.md` の技術カタログ「**CI/CD自動化（GitHub Actions）**」と「**イメージ保管庫（GHCR）**」の2つを単体で深く理解するための専門解説ノートである。ワークフロー構築から PR #1・`main` マージ後の GHCR 自動 Push までの実行ログは [Phase 2 実践・実験再現ログ](../experiments/phase2_ci_cd_and_devsecops_experiments.md) と紐づいている。
 
 ---
 

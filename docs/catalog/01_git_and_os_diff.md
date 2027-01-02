@@ -1,6 +1,6 @@
 # カテゴリ 01 深掘り解説：Git ブランチ運用と OS 差分吸収（`.gitattributes` / `.gitignore`）
 
-この資料は、`LEARNING_NOTEBOOK.md` の技術カタログ「**OS差分吸収・バージョン管理**」カテゴリを単体で深く理解するための専門解説ノートである。
+この資料は、`LEARNING_NOTEBOOK.md` の技術カタログ「**OS差分吸収・バージョン管理**」カテゴリを単体で深く理解するための専門解説ノートである。実際に実行したコマンドとトラブルシュートログは [Phase 2 実践・実験再現ログ](../experiments/phase2_ci_cd_and_devsecops_experiments.md) と紐づいている。
 
 ---
 

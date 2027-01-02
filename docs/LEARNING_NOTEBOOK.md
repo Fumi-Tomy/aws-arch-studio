@@ -97,6 +97,7 @@ flowchart TB
 ### Phase 別・操作＆実験再現ログ（`docs/experiments/`）
 「実際にどのファイルを用意・編集し、どんなコマンドを叩いて、どんな出力ログと変化が起きたのか」を手元で再現・追体験するための詳細実験記録はこちら：
 
+* **Phase 2 実験記録**：[Phase 2 実践・実験再現ログ：CI/CD パイプライン構築・マルチステージビルド・DevSecOps スキャン](./experiments/phase2_ci_cd_and_devsecops_experiments.md)
 * **Phase 3 実験記録**：[Phase 3 実践・実験再現ログ：ローカル Kubernetes（`k3d`）構築・運用実験・Argo CD GitOps](./experiments/phase3_k8s_and_gitops_experiments.md)
 
 ---
@@ -210,6 +211,10 @@ sequenceDiagram
 ---
 
 ## 3. Phase 2 徹底解説：CI品質ゲート・DevSecOps・コンテナレジストリ自動化
+
+> [!NOTE]
+> **Phase 2 の全コマンド操作・ファイル編集・トラブルシュート再現ログ**
+> 裏側で実際にどのファイルを作成・編集し、どのコマンドを実行してエラー（`EOLRails` / `json 3.x quirks_mode` / `debug-1.9.2 CRITICAL CVE` / `bin/rails: Permission denied`）を解決したかの完全な時系列ログは **[Phase 2 実践・実験再現ログ](./experiments/phase2_ci_cd_and_devsecops_experiments.md)** に収録している。
 
 Phase 2 のテーマは「**人間が気をつけなくても、危ないコードや壊れたアプリが絶対に本番へ混入しない自動品質ゲート（DevSecOps パイプライン）を作ること**」だよ。
 

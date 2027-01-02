@@ -1,6 +1,6 @@
 # カテゴリ 02 深掘り解説：Docker・マルチステージビルド・Docker Compose
 
-この資料は、`LEARNING_NOTEBOOK.md` の技術カタログ「**コンテナ基盤**」カテゴリを単体で深く理解するための専門解説ノートである。
+この資料は、`LEARNING_NOTEBOOK.md` の技術カタログ「**コンテナ基盤**」カテゴリを単体で深く理解するための専門解説ノートである。マルチステージ `Dockerfile` 編集とイメージサイズ半減検証の実際のコマンド・出力ログは [Phase 2 実践・実験再現ログ](../experiments/phase2_ci_cd_and_devsecops_experiments.md) と紐づいている。
 
 ---
 

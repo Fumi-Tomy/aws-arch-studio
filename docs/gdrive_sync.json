@@ -55,6 +55,11 @@
       "file_id": "10QaUypPhTnM4zYj-u9d1ZSAGvyZvWWUGSr5Rv72CvD4"
     },
     {
+      "local_path": "docs/experiments/phase2_ci_cd_and_devsecops_experiments.md",
+      "drive_title": "実験記録_Phase2_CI_CDパイプラインとDevSecOpsスキャン",
+      "file_id": "1VcJCJtk8nz-jfYP3-J-SrNNLgCT8mq6gXOG4QYRnors"
+    },
+    {
       "local_path": "docs/experiments/phase3_k8s_and_gitops_experiments.md",
       "drive_title": "実験記録_Phase3_Kubernetes（k3d）とArgo_CD_GitOps",
       "file_id": "1IFOkY_9M5HEsrYnoH3Y11Khbrz3SZgDWemfogFNXqPs"
