@@ -1,0 +1,67 @@
+# ==============================================================================
+# DB Migration Job: ワンショット実行のマイグレーションタスク（ECS ワンショットタスク相当）
+# Web サーバー Pod 複数台に同時マイグレーションさせず、この Job で1回だけ安全にスキーマ反映する。
+# Argo CD 用の PreSync アノテーションを付与しておくことで、Step 4 の GitOps では
+# 「アプリ本体を更新する前に自動でこの Job を再作成・完了待ちする」連携がそのまま動く！
+# ==============================================================================
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: studio-web-db-migrate
+  namespace: aws-arch-studio
+  annotations:
+    argocd.argoproj.io/hook: PreSync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+spec:
+  backoffLimit: 4
+  template:
+    metadata:
+      labels:
+        app: studio-web-db-migrate
+    spec:
+      restartPolicy: OnFailure
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+      # PostgreSQL の起動完了（TCP 5432 番が開くまで）を待ってからマイグレーションを実行する
+      initContainers:
+        - name: wait-for-postgres
+          image: ghcr.io/fumi-tomy/aws-arch-studio/studio-web
+          command:
+            - ruby
+            - -rsocket
+            - -e
+            - |
+              host = ENV.fetch("DB_HOST", "postgres")
+              port = Integer(ENV.fetch("DB_PORT", "5432"))
+              30.times do |i|
+                TCPSocket.new(host, port).close
+                puts "PostgreSQL is reachable at #{host}:#{port}"
+                exit 0
+              rescue StandardError => e
+                puts "Waiting for PostgreSQL (#{i + 1}/30): #{e.message}"
+                sleep 2
+              end
+              abort "Timed out waiting for PostgreSQL"
+          envFrom:
+            - configMapRef:
+                name: studio-config
+      containers:
+        - name: db-migrate
+          image: ghcr.io/fumi-tomy/aws-arch-studio/studio-web
+          args: ["./bin/rails", "db:prepare"]
+          envFrom:
+            - configMapRef:
+                name: studio-config
+            - secretRef:
+                name: studio-secret
+          securityContext:
+            allowPrivilegeEscalation: false
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi

@@ -1,0 +1,33 @@
+# ==============================================================================
+# k3d ローカル Kubernetes クラスタ定義ファイル（Infrastructure as Code）
+# 起動コマンド: k3d cluster create --config k8s/k3d-cluster.yaml
+# 削除コマンド: k3d cluster delete aws-arch-studio
+# ==============================================================================
+apiVersion: k3d.io/v1alpha5
+kind: Simple
+metadata:
+  name: aws-arch-studio
+
+# コントロールプレーン（司令塔）1台 ＋ ワーカーノード（作業員サーバー）2台
+# AWS EKS でいう「マネージドコントロールプレーン ＋ Multi-AZ ワーカーノード2台」をDocker上に再現する
+servers: 1
+agents: 2
+
+# Windows 側のポートと k3d ロードバランサー（Traefik Ingress 入口）を繋ぐ設定
+# Docker Compose (localhost:3000) と競合しないよう 8080 / 8443 番ポートを割り当てる
+ports:
+  - port: 8080:80
+    nodeFilters:
+      - loadbalancer
+  - port: 8443:443
+    nodeFilters:
+      - loadbalancer
+
+options:
+  k3d:
+    wait: true
+    timeout: "120s"
+  kubeconfig:
+    # ~/.kube/config に接続情報を自動登録し、kubectl の操作対象をこのクラスタへ切り替える
+    updateDefaultKubeconfig: true
+    switchCurrentContext: true

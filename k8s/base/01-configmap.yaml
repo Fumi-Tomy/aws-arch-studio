@@ -1,0 +1,25 @@
+# ==============================================================================
+# ConfigMap: 非機密の設定値・環境変数（AWS SSM Parameter Store 相当）
+# コンテナイメージをビルドし直さずに接続先やログレベルを切り替えられる
+# ==============================================================================
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: studio-config
+  namespace: aws-arch-studio
+data:
+  # PostgreSQL Service のクラスタ内部 DNS 名（同一 Namespace 内なのでサービス名だけで到達可能）
+  DB_HOST: "postgres"
+  DB_PORT: "5432"
+  DB_NAME: "studio_web_production"
+  DB_USER: "postgres"
+  # cfn-generator Service のクラスタ内部 URL
+  CFN_GENERATOR_URL: "http://cfn-generator:3001"
+  # ローカル K8s (HTTP Ingress) 用に強制 SSL リダイレクトを無効化し、静的 CSS 配信を有効化
+  RAILS_LOG_LEVEL: "info"
+  RAILS_FORCE_SSL: "false"
+  RAILS_SERVE_STATIC_FILES: "true"
+  # Puma 直接起動時に未作成の tmp/pids/ を参照して落ちないよう、標準の /tmp 配下へ PID 出力先を指定
+  PIDFILE: "/tmp/server.pid"
+  # Step 4 GitOps 自動同期の検証用フラグ（kubectl apply を使わず Git Push だけでクラスタへ反映されることを確認）
+  DEPLOYED_VIA: "argocd-gitops"
