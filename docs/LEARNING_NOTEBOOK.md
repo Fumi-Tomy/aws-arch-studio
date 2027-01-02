@@ -10,7 +10,7 @@
 
 ## 目次
 
-1. [全体マップ：Phase 1〜2 で登場した全技術カタログ](#1-全体マップphase-12-で登場した全技術カタログ)
+1. [全体マップ：Phase 1〜3 で登場した全技術カタログ](#1-全体マップphase-13-で登場した全技術カタログ)
 2. [Phase 1 徹底解説：コンテナ開発環境と3コンテナ連携・Railsの基礎](#2-phase-1-徹底解説コンテナ開発環境と3コンテナ連携railsの基礎)
    - 2.1 Git と `.gitattributes`（Windows と Linux の改行コード問題）
    - 2.2 Docker / `Dockerfile.dev` / `compose.yaml`（3コンテナ構成の裏側）
@@ -24,11 +24,16 @@
    - 3.5 マルチステージ `Dockerfile`（開発用と本番用の決定的な違い）
    - 3.6 Trivy（コンテナイメージ＆依存ライブラリ・秘密情報のスキャン）
    - 3.7 GitHub Actions と GHCR（CI/CD パイプラインの全体設計）
-4. [NotebookLM / 復習用の理解度チェック質問リスト](#4-notebooklm--復習用の理解度チェック質問リスト)
+4. [Phase 3 徹底解説：ローカル Kubernetes（`k3d`）と Argo CD による GitOps 宣言的運用](#4-phase-3-徹底解説ローカル-kubernetesk3dと-argo-cd-による-gitops-宣言的運用)
+   - 4.1 `k3d` と 3ノード Kubernetes クラスタの裏側（`k8s/k3d-cluster.yaml`）
+   - 4.2 `compose.yaml` から 8種類の K8s マニフェストへの翻訳マップ（AWS 対比）
+   - 4.3 K8s 運用実験で実証した「自己修復・無停止更新・防波堤ロールバック」
+   - 4.4 Kustomize と Argo CD による Pull 型 GitOps（自動同期＆ドリフト自動修復）
+5. [NotebookLM / 復習用の理解度チェック質問リスト](#5-notebooklm--復習用の理解度チェック質問リスト)
 
 ---
 
-## 1. 全体マップ：Phase 1〜2 で登場した全技術カタログ
+## 1. 全体マップ：Phase 1〜3 で登場した全技術カタログ
 
 まずは「これまで何の技術を使って、それぞれが全体の中でどのポジションを担当しているのか」を俯瞰しよう。
 
@@ -49,7 +54,14 @@ flowchart TB
         Scan -- "mainブランチのみ" --> GHCR[("6. GHCR (コンテナ保管庫へ自動納品)")]
     end
 
+    subgraph GitOps["Phase 3: Kubernetes (k3d) & Argo CD (宣言的 GitOps 運用)"]
+        Kustomize["GitHub上の k8s/base/<br/>(Kustomize マニフェスト)"] <-- "常時監視 (Pull) &<br/>ドリフト自動修復" --- ArgoCD["Argo CD"]
+        ArgoCD -- "PreSync Job (DB Migrate) -> 無停止同期" --> K8sApp["k3d 3ノード K8s クラスタ<br/>Ingress -> studio-web(2台) -> cfn-generator(2台) / postgres(PVC)"]
+        GHCR -. "不変タグ :sha-xxxxxxx を取得" .-> K8sApp
+    end
+
     Dev -. "コードをコミットしてPush" .-> GitPush
+    Dev -. "マニフェスト変更をPush" .-> Kustomize
 ```
 
 | カテゴリ | 技術・ツール名 | 一言でいうと何？ | このプロジェクトでの役割 |
@@ -65,6 +77,9 @@ flowchart TB
 | **コンテナ検査** | **Trivy** | コンテナ丸ごとの空港保安検査場 | Linux OSパッケージや外部Gemの既知脆弱性（CVE）、秘密情報の混入を検査する |
 | **CI/CD自動化** | **GitHub Actions** | テスト〜納品の自動工場ライン | GitHub への Push や PR を合図に、上記すべての検査とビルドをクラウド上で自動実行する |
 | **イメージ保管庫** | **GHCR** | コンテナイメージの専用倉庫 | 検査に合格した本番用コンテナを保管し、Phase 3 の Kubernetes へ配れるようにする |
+| **ローカルK8s** | **k3d / Kubernetes** | コンテナ運用の自動操縦クラスタ | Docker 上に3ノード K8s を構築し、複数 Pod の負荷分散・自己修復・無停止更新を担う |
+| **K8s構成管理** | **Kustomize** | K8s マニフェストの束ね＆タグ管理係 | 9枚の YAML を束ね、デプロイする不変イメージタグ（`:sha-xxxxxxx`）を一括制御する |
+| **GitOps自動同期** | **Argo CD** | Git とクラスタの一致を見張る番人 | GitHub 上のマニフェスト変更を検知してクラスタへ自動同期し、手動変更も自動修復する |
 
 ### カテゴリ別・個別深掘り解説資料（`docs/catalog/`）
 各技術をより詳しく単体で学びたいときは、以下のカテゴリ別専門ノートを参照しよう（Phase が進むごとに新しいカテゴリの資料も追加していくよ）：
@@ -76,6 +91,13 @@ flowchart TB
 5. [05_コード品質＆自動テスト（RuboCop と RSpec）](./catalog/05_quality_gates_rspec_rubocop.md)
 6. [06_DevSecOps セキュリティ検査（Brakeman と Trivy）](./catalog/06_devsecops_brakeman_trivy.md)
 7. [07_GitHub Actions（CI/CD）と GHCR（コンテナレジストリ）](./catalog/07_cicd_github_actions_ghcr.md)
+8. [08_ローカル Kubernetes（`k3d`）と K8s マニフェスト設計](./catalog/08_kubernetes_and_k3d.md)
+9. [09_Kustomize と Argo CD による Pull 型 GitOps](./catalog/09_gitops_argocd_kustomize.md)
+
+### Phase 別・操作＆実験再現ログ（`docs/experiments/`）
+「実際にどのファイルを用意・編集し、どんなコマンドを叩いて、どんな出力ログと変化が起きたのか」を手元で再現・追体験するための詳細実験記録はこちら：
+
+* **Phase 3 実験記録**：[Phase 3 実践・実験再現ログ：ローカル Kubernetes（`k3d`）構築・運用実験・Argo CD GitOps](./experiments/phase3_k8s_and_gitops_experiments.md)
 
 ---
 
@@ -374,7 +396,73 @@ flowchart LR
 
 ---
 
-## 4. NotebookLM / 復習用の理解度チェック質問リスト
+## 4. Phase 3 徹底解説：ローカル Kubernetes（`k3d`）と Argo CD による GitOps 宣言的運用
+
+Phase 3 のテーマは **「人間がコマンドを手打ちしてサーバーを直す運用を卒業し、Git リポジトリの設計図（YAML）に書くだけで、壊れても勝手に直り・無停止で更新される宣言的基盤（GitOps）を作ること」** だよ！
+
+> [!NOTE]
+> **コマンド手順と実験ログの完全収録先**
+> この章では全体の仕組みと学びのストーリーを解説するよ。Phase 3 で実際に叩いた全コマンド・作成／編集したファイル・生ログ出力・手元での再現手順は **[Phase 3 実践・実験再現ログ](./experiments/phase3_k8s_and_gitops_experiments.md)** にすべて時系列で記録してあるから、あわせて参照してね！
+
+---
+
+### 4.1 `k3d` と 3ノード Kubernetes クラスタの裏側（`k8s/k3d-cluster.yaml`）
+
+1. **何のために使うの？（Why）**
+   Docker Compose は個人の開発には最高だけれど、「コンテナが死んだら別サーバーで立ち上げ直す」「2台以上に負荷分散しながら無停止で新バージョンへ入れ替える」といった本番クラスタ機能は持っていない。**`k3d`** は軽量 Kubernetes である `k3s` を Docker コンテナとして動かすことで、自分の PC の上でわずか40秒でマルチノード K8s クラスタを再現できるツールだ。
+2. **どこで設定し、何が動いているの？（Where / What & How）**
+   * 設定ファイル：`k8s/k3d-cluster.yaml`
+   * `servers: 1`（司令塔となるコントロールプレーン1台）と `agents: 2`（実際にアプリ Pod が分散配置されるワーカーノード2台）を定義。
+   * ポート設定 `8080:80` により、Docker Compose（`localhost:3000`）と干渉することなく、Windows ブラウザの `http://localhost:8080` からクラスタ入口の **Traefik Ingress Controller（AWS ALB 役）** へ通信が届くようになっている。
+
+---
+
+### 4.2 `compose.yaml` から 8種類の K8s マニフェストへの翻訳マップ（AWS 対比）
+
+`k8s/base/` 配下に作成したマニフェスト群の役割を、AWS 経験者向けに整理しよう（個別の詳しい図解は [カテゴリ 08：ローカル Kubernetes とマニフェスト設計](./catalog/08_kubernetes_and_k3d.md) を参照！）：
+
+| ファイル名 | K8s リソース | AWS で例えると？ | 何を担当している？ |
+| :--- | :--- | :--- | :--- |
+| `00-namespace.yaml` | `Namespace` | 専用 VPC / 環境枠 | `aws-arch-studio` 空間を作り、Argo CD や監視基盤と部屋を分離 |
+| `01-configmap.yaml` | `ConfigMap` | SSM Parameter Store | `DB_HOST`, `CFN_GENERATOR_URL`, `PIDFILE=/tmp/server.pid` 等の環境変数 |
+| `02-secret.yaml` | `Secret` | Secrets Manager | `DB_PASSWORD` と本番 Rails 必須の Cookie 署名鍵 `SECRET_KEY_BASE` |
+| `03-postgres.yaml` | `StatefulSet` + `Service` | RDS + EBS 永続ディスク | 固定名 `postgres-0` と 1Gi の永続ボリューム（PVC）を1対1で紐づけてデータ保護 |
+| `04-db-migrate-job.yaml` | `Job` (+ `initContainers`) | ECS ワンショットタスク | DB のポート開通を待ってから `bin/rails db:prepare` を1回だけ安全に実行 |
+| `05-cfn-generator.yaml` | `Deployment` + `Service` | ECS Service + 内部 NLB | 非root(UID 1000) で API Pod を2台維持し、クラスタ内部のみ `3001` 番で公開 |
+| `06-studio-web.yaml` | `Deployment` + `Service` | ECS Service + TG | 非root(UID 1000) で Web Pod を別ノードに2台分散維持 |
+| `07-ingress.yaml` | `Ingress` | ALB リスナールール | 外部（`localhost:8080`）からの HTTP アクセスを `studio-web` のみに中継 |
+| `kustomization.yaml` | `Kustomization` | CFn 親テンプレート | 全 YAML を束ね、GHCR の不変イメージタグ `:sha-9a2f4e1` を一括指定 |
+
+* **初回デプロイで学んだ ConfigMap の威力（`PIDFILE` トラブルシュート）**：
+  マイグレーションを `Job` に分離するため Web/API コンテナを `bundle exec puma` で直接起動したところ、コンテナ内に空の `tmp/pids/` フォルダがなく `CrashLoopBackOff` が発生した。このとき `kubectl logs` で原因を即特定し、**コンテナイメージを一切再ビルドすることなく `01-configmap.yaml` に `PIDFILE: "/tmp/server.pid"` を1行追加しただけで解決できた**！
+
+---
+
+### 4.3 K8s 運用実験で実証した「自己修復・無停止更新・防波堤ロールバック」
+
+実際にクラスタを動かしながら行った3つの運用実験（詳細ログは [Phase 3 実験記録 §3〜§5](./experiments/phase3_k8s_and_gitops_experiments.md#3-実験記録-3-1step-3-実験pod-強制削除による自己修復self-healingと永続データ生存確認)）で、以下の本番メカニズムを確認した：
+
+1. **自己修復（Self-Healing）と永続データの生存**：
+   `studio-web` Pod と `postgres-0` Pod を同時に強制削除しても、2秒後に代替 Pod が自動生成され、8秒後には同じ PVC（1Gi ディスク）を再マウントして保存済みアーキテクチャデータが無傷で復旧した（さらに DB の IP 変更直後に起きるコネクションプール再接続のリアルな挙動も観察できた！）。
+2. **無停止ローリングアップデートと `lifecycle.preStop`**：
+   150ms 間隔で連続アクセスしながら更新した際、最初は Pod 終了時の Traefik 切り離し伝播ラグ（約0.5秒）で80回中3回の瞬断が見えたが、`lifecycle.preStop: ["sleep", "5"]`（AWS ALB の Deregistration Delay 相当）を両 Deployment に追加したことで通信取りこぼしを劇的に解消できた。
+3. **異常イメージに対する防波堤**：
+   わざと壊れたイメージタグ `broken-v999` を投入しても、`maxUnavailable: 0` と `readinessProbe`（`/up`）が防波堤となって **既存の健康な2台を1台も止めずに HTTP `200 OK` を死守** した。そして `kubectl rollout undo` の際に K8s が出した「手動ロールバックは YAML とのズレ（ドリフト）を生む」という警告が、そのまま Argo CD 導入の動機へと繋がった！
+
+---
+
+### 4.4 Kustomize と Argo CD による Pull 型 GitOps（自動同期＆ドリフト自動修復）
+
+最後に、`argocd` Namespace へ **Argo CD** を導入し（管理画面：`http://argocd.localhost:8080`）、`k8s/argocd/application.yaml` で GitHub リポジトリとクラスタを直結した（詳しい仕組みは [カテゴリ 09：Kustomize と Argo CD による Pull 型 GitOps](./catalog/09_gitops_argocd_kustomize.md) を参照！）。
+
+1. **ドリフト自動修復（`selfHeal: true`）**：
+   人間が勝手に `kubectl scale --replicas=1` で Pod を1台に減らしても、**1秒未満で Argo CD が Git 上の設計図（`replicas: 2`）との不一致を検知して強制的に2台へ戻す**ことを確認した。
+2. **`git push` だけでの自動デプロイ ＋ `PreSync` マイグレーション**：
+   `01-configmap.yaml` を編集して GitHub へ `git push` しただけで、`kubectl apply` を一切叩かずに Argo CD が新コミットを検知 → **`PreSync` フックの DB マイグレーション `Job` を先行実行して成功確認** → 本体のリソースを自動同期する一連の GitOps パイプラインが完成した！
+
+---
+
+## 5. NotebookLM / 復習用の理解度チェック質問リスト
 
 このノートブックを読んだあと、自分の言葉で説明できるか試したり、NotebookLM に貼り付けて対話練習するための質問集だよ！
 
@@ -383,7 +471,10 @@ flowchart LR
 3. `Brakeman` の `config/brakeman.yml` や、`Trivy` の `.trivyignore` を使った「リスク受容（例外管理）」は、なぜスキャン自体をオフにするより優れているの？
 4. Pull Request を出したときと、`main` ブランチにマージしたときで、`.github/workflows/ci.yml` の動きはどう変わる？
 5. ブラウザで「プリセットから生成」ボタンを押したとき、`studio-web`・`cfn-generator`・`postgres` の3つのコンテナの間でどんなデータがどの順番で流れている？
+6. Web アプリ（`studio-web`）には `Deployment` を使い、データベース（`postgres`）には `StatefulSet` を、DB マイグレーションには `Job` を使い分けたのはなぜ？
+7. Kubernetes の `readinessProbe`・`livenessProbe`・`lifecycle.preStop` の3つは、それぞれどんな事故を防いでいる？
+8. 外から `kubectl apply` を叩く従来の方式と比べて、Argo CD を使った「Pull 型 GitOps」と不変タグ `:sha-xxxxxxx` の組み合わせは何が嬉しいの？
 
 ---
 
-*（次章予告：Phase 3 が完了したら、ローカル Kubernetes クラスタ `k3d`、Deployment / Service / ConfigMap / Secret マニフェスト、そして Argo CD による GitOps 自動同期の仕組みをここに追記するよ！）*
+*（次章予告：Phase 4 では Rails のログを JSON 構造化ログに進化させ、Helm で Prometheus・Loki・Grafana をクラスタに導入して、コンテナ間のメトリクス可視化と障害追跡（Observability）を実践するよ！）*

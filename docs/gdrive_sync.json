@@ -43,6 +43,21 @@
       "local_path": "docs/catalog/07_cicd_github_actions_ghcr.md",
       "drive_title": "07_CI_CD自動化とGHCR（GitHub_Actions）",
       "file_id": "1rQni-oBOKlY6Q25K_nRD7G57b-4fiKUJt8VQuNKi4ak"
+    },
+    {
+      "local_path": "docs/catalog/08_kubernetes_and_k3d.md",
+      "drive_title": "08_ローカルKubernetes（k3d）とK8sマニフェスト設計",
+      "file_id": "1JzkMY4BrlWIerPRHhcRf6nLkArD9BFna0cE5WsTyHHc"
+    },
+    {
+      "local_path": "docs/catalog/09_gitops_argocd_kustomize.md",
+      "drive_title": "09_KustomizeとArgo_CDによるPull型GitOps",
+      "file_id": "10QaUypPhTnM4zYj-u9d1ZSAGvyZvWWUGSr5Rv72CvD4"
+    },
+    {
+      "local_path": "docs/experiments/phase3_k8s_and_gitops_experiments.md",
+      "drive_title": "実験記録_Phase3_Kubernetes（k3d）とArgo_CD_GitOps",
+      "file_id": "1IFOkY_9M5HEsrYnoH3Y11Khbrz3SZgDWemfogFNXqPs"
     }
   ]
 }

@@ -11,8 +11,8 @@ spec:
   project: default
   source:
     repoURL: https://github.com/Fumi-Tomy/aws-arch-studio.git
-    # 作業ブランチでの GitOps 実証中は feat/phase3-k8s-gitops を参照し、PR マージ時に main へ切り替える
-    targetRevision: feat/phase3-k8s-gitops
+    # PR マージ後は main ブランチを唯一の正（Single Source of Truth）として常時監視する
+    targetRevision: main
     path: k8s/base
   destination:
     server: https://kubernetes.default.svc
