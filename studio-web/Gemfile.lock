@@ -123,6 +123,12 @@ GEM
     language_server-protocol (3.17.0.6)
     lint_roller (1.1.0)
     logger (1.7.0)
+    lograge (0.16.0)
+      actionpack (>= 4)
+      activesupport (>= 4)
+      logger
+      railties (>= 4)
+      request_store (~> 1.0)
     loofah (2.25.3)
       crass (~> 1.0.2)
       nokogiri (>= 1.19.5)
@@ -160,6 +166,8 @@ GEM
       prettyprint
     prettyprint (0.2.1)
     prism (2.3.0-x86_64-linux-gnu)
+    prometheus-client (4.2.5)
+      base64
     puma (8.2.1)
       nio4r (~> 2.0)
     racc (1.8.1)
@@ -216,6 +224,8 @@ GEM
     regexp_parser (2.14.2)
     reline (0.8.0)
       io-console (~> 0.9)
+    request_store (1.7.0)
+      rack (>= 1.4)
     rspec-core (3.13.7)
       rspec-support (~> 3.13.0)
     rspec-expectations (3.13.6)
@@ -307,7 +317,9 @@ DEPENDENCIES
   importmap-rails
   jbuilder
   json (~> 2.7)
+  lograge (~> 0.14)
   pg (~> 1.1)
+  prometheus-client (~> 4.2)
   puma (>= 5.0)
   rails (~> 7.1.6)
   rspec-rails (~> 6.1)
