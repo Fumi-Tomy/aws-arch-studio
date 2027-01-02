@@ -1,0 +1,10 @@
+# ==============================================================================
+# Namespace: アプリ専用の論理空間（AWS でいう専用 VPC / 環境分離枠）
+# default 空間や監視系・Argo CD 空間とリソースが混ざらないよう分離する
+# ==============================================================================
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: aws-arch-studio
+  labels:
+    app.kubernetes.io/part-of: aws-arch-studio

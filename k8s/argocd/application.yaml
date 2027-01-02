@@ -1,0 +1,27 @@
+# ==============================================================================
+# Argo CD Application: GitOps 自動同期の設計図
+# 「どの Git リポジトリの、どのブランチ・フォルダを監視し、どの Namespace と一致させ続けるか」を宣言する
+# ==============================================================================
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: aws-arch-studio
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/Fumi-Tomy/aws-arch-studio.git
+    # 作業ブランチでの GitOps 実証中は feat/phase3-k8s-gitops を参照し、PR マージ時に main へ切り替える
+    targetRevision: feat/phase3-k8s-gitops
+    path: k8s/base
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: aws-arch-studio
+  syncPolicy:
+    automated:
+      # Git から削除されたマニフェストのリソースをクラスタからも自動削除する
+      prune: true
+      # 手動 kubectl 操作による設定ドリフト（食い違い）を検知したら自動で Git の状態へ修復する
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true

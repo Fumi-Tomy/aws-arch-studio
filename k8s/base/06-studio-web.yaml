@@ -1,0 +1,89 @@
+# ==============================================================================
+# studio-web: AWS Architecture Studio フロント Web アプリ（2台構成）
+# DB マイグレーションは Job 側に分離しているため、ここでは純粋に Puma サーバーのみを起動する
+# ==============================================================================
+apiVersion: v1
+kind: Service
+metadata:
+  name: studio-web
+  namespace: aws-arch-studio
+  labels:
+    app: studio-web
+spec:
+  type: ClusterIP
+  ports:
+    - name: http
+      port: 3000
+      targetPort: 3000
+  selector:
+    app: studio-web
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: studio-web
+  namespace: aws-arch-studio
+  labels:
+    app: studio-web
+spec:
+  replicas: 2
+  revisionHistoryLimit: 5
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      app: studio-web
+  template:
+    metadata:
+      labels:
+        app: studio-web
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+      containers:
+        - name: studio-web
+          image: ghcr.io/fumi-tomy/aws-arch-studio/studio-web
+          args: ["bundle", "exec", "puma", "-C", "config/puma.rb"]
+          ports:
+            - name: http
+              containerPort: 3000
+          envFrom:
+            - configMapRef:
+                name: studio-config
+            - secretRef:
+                name: studio-secret
+          readinessProbe:
+            httpGet:
+              path: /up
+              port: 3000
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /up
+              port: 3000
+            initialDelaySeconds: 15
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+          # Pod 終了時、Service / Traefik からの切り離し完了を待ってから Puma に SIGTERM を送る（真の無停止更新）
+          lifecycle:
+            preStop:
+              exec:
+                command: ["sleep", "5"]
+          securityContext:
+            allowPrivilegeEscalation: false
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi

@@ -1,0 +1,21 @@
+# ==============================================================================
+# Ingress: クラスタ外部（localhost:8080）からの HTTP ルーティングルール（ALB リスナー相当）
+# k3s 標準同梱の Traefik Ingress Controller がこのルールを読み取り、studio-web Service へ中継する
+# ==============================================================================
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: studio-web-ingress
+  namespace: aws-arch-studio
+spec:
+  ingressClassName: traefik
+  rules:
+    - http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: studio-web
+                port:
+                  number: 3000

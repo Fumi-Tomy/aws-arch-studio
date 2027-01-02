@@ -1,0 +1,92 @@
+# ==============================================================================
+# cfn-generator: CloudFormation 生成＆ガードレール診断 API（ステートレス 2台構成）
+# クラスタ内部の studio-web からのみ呼ばれるため、外部 Ingress は作らず ClusterIP のみ公開
+# ==============================================================================
+apiVersion: v1
+kind: Service
+metadata:
+  name: cfn-generator
+  namespace: aws-arch-studio
+  labels:
+    app: cfn-generator
+spec:
+  type: ClusterIP
+  ports:
+    - name: http
+      port: 3001
+      targetPort: 3001
+  selector:
+    app: cfn-generator
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cfn-generator
+  namespace: aws-arch-studio
+  labels:
+    app: cfn-generator
+spec:
+  # 常に2台の Pod を維持して負荷分散＆無停止ローリングアップデートを実現する
+  replicas: 2
+  revisionHistoryLimit: 5
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      app: cfn-generator
+  template:
+    metadata:
+      labels:
+        app: cfn-generator
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+      containers:
+        - name: cfn-generator
+          image: ghcr.io/fumi-tomy/aws-arch-studio/cfn-generator
+          args: ["bundle", "exec", "puma", "-C", "config/puma.rb"]
+          ports:
+            - name: http
+              containerPort: 3001
+          envFrom:
+            - configMapRef:
+                name: studio-config
+            - secretRef:
+                name: studio-secret
+          # Readiness: 準備ができるまで Service の振り分け対象（ALB ターゲット相当）から外す
+          readinessProbe:
+            httpGet:
+              path: /up
+              port: 3001
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 3
+          # Liveness: フリーズ等で応答しなくなったら K8s が自動で Pod を再起動（自己修復）する
+          livenessProbe:
+            httpGet:
+              path: /up
+              port: 3001
+            initialDelaySeconds: 15
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+          # Pod 終了時、Service / Traefik からの切り離し完了を待ってから Puma に SIGTERM を送る（真の無停止更新）
+          lifecycle:
+            preStop:
+              exec:
+                command: ["sleep", "5"]
+          securityContext:
+            allowPrivilegeEscalation: false
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
