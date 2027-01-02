@@ -21,6 +21,6 @@ resources:
 # latest ではなく不変（イミュータブル）なコミット SHA タグを明示するのが GitOps の王道！
 images:
   - name: ghcr.io/fumi-tomy/aws-arch-studio/cfn-generator
-    newTag: sha-9a2f4e1
+    newTag: sha-535d56b
   - name: ghcr.io/fumi-tomy/aws-arch-studio/studio-web
-    newTag: sha-9a2f4e1
+    newTag: sha-535d56b
